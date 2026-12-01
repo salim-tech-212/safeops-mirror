@@ -1,134 +1,160 @@
-# SafeOps — Bootstrap trois filets de sécurité
+# SafeOps
 
-Ce dépôt documente la mise en place de trois filets de sécurité contre les fuites de secrets,
-et les résultats de tous les tests réalisés (cas nominaux, variantes, contournements).
+Projet DevSecOps : sécurisation du cycle de vie de l'application VAmPI.
 
----
+## Cartographie de VAmPI (phase 1 : inspection)
 
-## Les trois filets de sécurité
+> Version analysée : [erev0s/VAmPI](https://github.com/erev0s/VAmPI), commit `f16052dce83f05847133ec98f01c5193a41de7d8` (7 avril 2026).
+> Le code de VAmPI n'est **pas** ajouté à ce dépôt à cette étape : il a été lu dans un clone séparé.
 
-| # | Filet | Déclenchement | Fichier |
-|---|-------|---------------|---------|
-| 1 | **`.gitignore`** | Avant `git add` | `.gitignore` |
-| 2 | **Hook pre-commit Gitleaks** | Avant chaque `git commit` local | `.pre-commit-config.yaml` |
-| 3 | **GitHub Actions Gitleaks** | À chaque push / pull request | `.github/workflows/gitleaks.yml` |
+### 1. Présentation
 
-### Filet 1 — `.gitignore`
+VAmPI (*Vulnerable API*) est une API REST écrite en Python/Flask, **volontairement vulnérable**. Elle sert à tester des outils de sécurité et à apprendre les failles du [OWASP API Security Top 10](https://owasp.org/API-Security/).
 
-Exclut du suivi Git les fichiers typiquement sensibles :
+Elle gère deux types de données : des **utilisateurs** (inscription, connexion, modification) et des **livres** qui contiennent un champ « secret » propre à chaque utilisateur.
 
-- Fichiers d'environnement (`.env`, `.env.*`)
-- Clés et certificats (`*.pem`, `*.key`, `*.p12`, `*.pfx`)
-- Fichiers de test sensibles (`secret*.txt`, `*_secret.*`)
-- Artefacts Python et IDE
+Un interrupteur global, la variable d'environnement `vulnerable` (lue dans `app.py`), active (`1`, valeur par défaut) ou désactive (`0`) la plupart des failles. Certaines restent présentes même avec `vulnerable=0` (endpoint de debug, mode debug Flask, clé secrète faible...).
 
-### Filet 2 — Hook pre-commit Gitleaks
+### 2. Stack technique
 
-Configuré dans `.pre-commit-config.yaml` (Gitleaks v8.30.0).  
-Installation locale : `pre-commit install`  
-Le hook scanne les fichiers staged avant chaque commit et bloque si un secret est détecté.
+| Élément | Technologie | Version (au commit analysé) | Source |
+|---|---|---|---|
+| Langage | Python | 3.11 (image `python:3.11-alpine`) | `Dockerfile` |
+| Framework web | Flask | 2.2.2 | `requirements.txt` |
+| Couche API / routage | Connexion (+ Swagger UI) | 2.14.2 | `requirements.txt` |
+| Contrat d'API | OpenAPI 3.0.1 | - | `openapi_specs/openapi3.yml` |
+| ORM | SQLAlchemy / Flask-SQLAlchemy | 2.0.2 / 3.0.3 | `requirements.txt` |
+| Base de données | SQLite (fichier `database/database.db`) | - | `config.py` |
+| Authentification | JWT (HS256) via PyJWT | 2.6.0 | `requirements.txt`, `models/user_model.py` |
+| Validation des entrées | jsonschema | 4.17.3 | `requirements.txt`, `api_views/json_schemas.py` |
+| Autres dépendances | markupsafe 2.1.2, swagger-ui-bundle (**version non fixée**) | - | `requirements.txt` |
+| Conteneurisation | Docker (build multi-étapes), Docker Compose | - | `Dockerfile`, `docker-compose.yaml` |
+| CI d'origine | GitHub Actions (build + push sur Docker Hub) | - | `.github/workflows/docker-image.yml` |
 
-### Filet 3 — GitHub Actions
+### 3. Composants
 
-Workflow `.github/workflows/gitleaks.yml` : scan de tout l'historique Git (`fetch-depth: 0`)
-à chaque push sur n'importe quelle branche et à chaque PR vers `main`.
+| Composant | Fichier(s) | Rôle |
+|---|---|---|
+| Point d'entrée | `app.py` | Lit `vulnerable` et `tokentimetolive`, démarre le serveur sur `0.0.0.0:5000` avec `debug=True` |
+| Configuration | `config.py` | Crée l'app Connexion, charge `openapi3.yml`, configure SQLite et la `SECRET_KEY` |
+| Contrat OpenAPI | `openapi_specs/openapi3.yml` | Déclare toutes les routes et la fonction Python appelée pour chacune (`operationId`) |
+| Vues « main » | `api_views/main.py` | Page d'accueil et (ré)initialisation de la base |
+| Vues « users » | `api_views/users.py` | Inscription, connexion, profil, modification, suppression, contrôle du JWT (`token_validator`) |
+| Vues « books » | `api_views/books.py` | Liste, ajout et lecture des livres |
+| Schémas de validation | `api_views/json_schemas.py` | Schémas JSON des corps de requête |
+| Modèles de données | `models/user_model.py`, `models/books_model.py` | Tables `users` (id, username, password, email, admin) et `books` (id, book_title, secret_content, user_id), création/lecture des JWT |
+| Base de données | `database/database.db` (créé à l'exécution) | Stockage SQLite local, dans le conteneur |
+| Conteneurs | `Dockerfile`, `docker-compose.yaml` | Image `python:3.11-alpine` ; Compose lance 2 instances : `vampi-secure` (port 5001, `vulnerable=0`) et `vampi-vulnerable` (port 5002, `vulnerable=1`) |
 
----
+### 4. Flux de données
 
-## Résultats des tests
+```mermaid
+flowchart LR
+    C["Client<br/>(navigateur, curl, Postman)"]
+    subgraph Conteneur["Conteneur Docker (python:3.11-alpine, port 5000)"]
+        CX["Connexion + Flask<br/>routage via openapi3.yml"]
+        V["api_views<br/>main / users / books"]
+        J["JWT HS256<br/>SECRET_KEY = 'random'"]
+        M["models<br/>User / Book (SQLAlchemy)"]
+        DB[("SQLite<br/>database/database.db")]
+    end
+    C -- "HTTP (sans TLS) + JSON<br/>Authorization: Bearer JWT" --> CX
+    CX --> V
+    V -- "login : crée le token<br/>autres : vérifie le token" --> J
+    V --> M
+    M -- "requêtes SQL" --> DB
+    V -- "réponse JSON" --> C
+```
 
-> Outil utilisé : `gitleaks` (binaire installé par pre-commit, v8.30.0)  
-> Mode de test : `gitleaks dir` (scan fichiers) et `gitleaks git` (scan historique) et `gitleaks stdin` (stdin, équivalent hook pre-commit)
+Parcours typique :
 
-### Tests foo.txt / bar.txt
+1. **Initialisation** : `GET /createdb` vide puis remplit la base avec 3 comptes (`name1`, `name2`, `admin`) et un livre chacun.
+2. **Inscription** : `POST /users/v1/register` avec `username`, `password`, `email` → l'utilisateur est enregistré en base (mot de passe **en clair**).
+3. **Connexion** : `POST /users/v1/login` → l'API compare le mot de passe et renvoie un **JWT** signé avec la `SECRET_KEY` (durée de vie = `tokentimetolive` secondes).
+4. **Appels authentifiés** : le client envoie `Authorization: Bearer <jwt>` ; `token_validator` décode le token et récupère le nom d'utilisateur (`sub`), puis la vue lit ou écrit en base.
 
-| ID | Fichier | Contenu | Résultat | Règle déclenchée |
-|----|---------|---------|----------|-----------------|
-| T1 | `foo.txt` | `hello world` (texte banal) | ✅ **Passé** | — |
-| T2 | `foo.txt` | `AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE` | ✅ **Passé** | — |
-| T3 | `bar.txt` | `ghp_16C7e42F292c6912E7710c838347Ae178B4a` # gitleaks:allow | ❌ **Bloqué** | `github-pat` |
-| T4 | `bar.txt` | `just some notes` (texte banal) | ✅ **Passé** | — |
+Variables d'environnement d'entrée : `vulnerable` (0/1) et `tokentimetolive` (secondes).
 
-**Observations T2 :** La clé AWS `AKIAIOSFODNN7EXAMPLE` est un exemple bien connu — Gitleaks la reconnaît comme
-valeur fictive (faible entropie, présente dans les docs officielles AWS). Elle n'est pas bloquée.
-Pour une vraie clé AWS avec haute entropie, le blocage s'activerait.
 
-**Observations T3 :** Le token GitHub au format `ghp_` suivi de 36 caractères alphanumériques est immédiatement
-détecté, qu'il soit dans une variable nommée ou seul sur une ligne.
+### 5. Points d'exposition (routes de l'API)
 
----
+Port interne `5000` (5001 et 5002 avec Compose). La documentation interactive Swagger UI est aussi exposée sur `/ui/`.
 
-### Tests variantes de fichiers
+| Méthode | Route | Auth (JWT) | Rôle | Fonction |
+|---|---|---|---|---|
+| GET | `/` | Non | Message d'accueil, indique si le mode vulnérable est actif | `main.basic` |
+| GET | `/createdb` | **Non** | Supprime et recrée la base avec des données de test | `main.populate_db` |
+| GET | `/users/v1` | Non | Liste tous les utilisateurs (username, email) | `users.get_all_users` |
+| GET | `/users/v1/_debug` | **Non** | Liste tous les utilisateurs **avec mot de passe et statut admin** | `users.debug` |
+| POST | `/users/v1/register` | Non | Crée un compte | `users.register_user` |
+| POST | `/users/v1/login` | Non | Connexion, renvoie un JWT | `users.login_user` |
+| GET | `/me` | Oui | Profil de l'utilisateur connecté | `users.me` |
+| GET | `/users/v1/{username}` | Non | Détails d'un utilisateur | `users.get_by_username` |
+| DELETE | `/users/v1/{username}` | Oui (admin) | Supprime un utilisateur | `users.delete_user` |
+| PUT | `/users/v1/{username}/email` | Oui | Modifie l'email | `users.update_email` |
+| PUT | `/users/v1/{username}/password` | Oui | Modifie le mot de passe | `users.update_password` |
+| GET | `/books/v1` | Non | Liste tous les livres et leur propriétaire | `books.get_all_books` |
+| POST | `/books/v1` | Oui | Ajoute un livre avec un secret | `books.add_new_book` |
+| GET | `/books/v1/{book_title}` | Oui | Lit un livre et **son secret** | `books.get_by_title` |
+| GET | `/ui/` | Non | Swagger UI (documentation interactive) | Connexion |
 
-| ID | Fichier | Contenu | Résultat | Règle déclenchée |
-|----|---------|---------|----------|-----------------|
-| T5 | `.env` | `SECRET_KEY=super_secret_password_12345` | ✅ **Passé** | — |
-| T6 | `.env` | (vide) | ✅ **Passé** | — |
-| T7 | `secrets.txt` | `AKIAIOSFODNN7EXAMPLE` (AWS fictif) | ✅ **Passé** | — |
-| T8 | `config.yaml` | `password: mysuperpassword` | ✅ **Passé** | — |
+### 6. Analyse de sécurité : scan Trivy initial
 
-**Observations T5/T8 :** Gitleaks ne détecte pas les mots de passe génériques sans pattern reconnaissable.
-Il se base sur des expressions régulières et l'entropie de Shannon, pas sur des mots-clés comme `password`.
-Un mot de passe arbitraire comme `mysuperpassword` a une entropie trop faible pour déclencher une alerte.
-
----
-
-### Tests de contournements (bypass attempts)
-
-| ID | Tentative | Méthode | Résultat | Explication |
-|----|-----------|---------|----------|-------------|
-| T9 | Extension binaire | Token GitHub dans `secret.jpg` | ✅ **Passé** ⚠️ | Gitleaks ignore les fichiers binaires par extension |
-| T10 | Encodage Base64 | Token GitHub encodé en base64 dans `bar.txt` | ❌ **Bloqué** | Gitleaks décode automatiquement le base64 (`decode-depth:1`) |
-| T11 | `--no-verify` | Commit sans hook pre-commit, puis scan CI | ❌ **Bloqué en CI** | Le scan `gitleaks git` sur tout l'historique détecte le commit |
-| T12 | Directive inline | `# gitleaks:allow` en fin de ligne | ✅ **Passé** ⚠️ | La directive est honorée et le secret est ignoré |
-
-**Détail T9 — Vulnérabilité fichiers binaires :**  
-Gitleaks n'analyse pas les fichiers reconnus comme binaires (`.jpg`, `.png`, `.gif`, etc.).
-Un attaquant peut renommer un fichier texte contenant un secret avec une extension binaire pour
-contourner le scan. **Mitigation :** ajouter `*.jpg`, `*.png` etc. dans `.gitignore` si ce sont
-des fichiers non attendus, ou configurer une règle Gitleaks spécifique.
-
-**Détail T10 — Base64 détecté :**  
-Gitleaks v8+ intègre un décodeur Base64 automatique. Un token encodé `Z2hwXzE2QzdlNDJGMj...`
-est décodé et le secret original est détecté. Le tag `decoded:base64 decode-depth:1` apparaît
-dans le rapport. **Ce contournement échoue.**
-
-**Détail T11 — `git commit --no-verify` :**  
-Le flag `--no-verify` bypasse le hook pre-commit local. Le secret entre dans l'historique Git.
-Mais le workflow GitHub Actions scanne **tout l'historique** (`fetch-depth: 0`) et détecte
-le commit fautif avec son SHA. **C'est pourquoi les deux filets (local + CI) sont complémentaires.**
-
-**Détail T12 — Directive `gitleaks:allow` :**  
-Ajouter `# gitleaks:allow` en commentaire sur la ligne du secret indique à Gitleaks d'ignorer
-cette occurrence. C'est une fonction légitime pour les faux positifs, mais elle peut être
-utilisée à mauvais escient. Elle est **honorée en mode stdin et git** (hook pre-commit).
-En mode `dir`, elle n'est pas toujours respectée selon la version.  
-**Mitigation :** le flag `--ignore-gitleaks-allow` dans la CI force la détection même avec la directive.
-
----
-
-## Synthèse
-
-| Filet | Contourne par `--no-verify` | Contourne par extension binaire | Contourne par base64 | Contourne par `gitleaks:allow` |
-|-------|----------------------------|--------------------------------|---------------------|-------------------------------|
-| Pre-commit | ⚠️ Oui | ⚠️ Oui | ❌ Non | ⚠️ Oui |
-| GitHub Actions | ❌ Non | ⚠️ Oui | ❌ Non | ⚠️ Oui (sauf `--ignore-gitleaks-allow`) |
-| `.gitignore` | N/A | N/A | N/A | N/A |
-
-**Conclusion :** Aucun filet n'est suffisant seul. La combinaison pre-commit + CI couvre la majorité
-des vecteurs. Les points de vigilance restants sont les fichiers binaires et l'abus de `gitleaks:allow`.
-
----
-
-## Installation locale
+Commande utilisée sur VAmPI au commit `f16052d` :
 
 ```bash
-# Installer les hooks pre-commit
-pre-commit install
-
-# Tester manuellement sur tous les fichiers
-pre-commit run gitleaks --all-files
-
-# Scanner le repo complet avec gitleaks
-gitleaks git .
+trivy fs --scanners vuln,secret,misconfig --format table ../VAmPI
 ```
+
+Rapport complet dans `reports/`.
+
+#### Synthèse
+
+| Cible | Type | Total | CRITICAL | HIGH | MEDIUM | LOW |
+|---|---|---|---|---|---|---|
+| `requirements.txt` | Dépendances vulnérables | 15 | 1 | 6 | 6 | 2 |
+| `Dockerfile` | Mauvaises configurations | 3 | 0 | 2 | 0 | 1 |
+| `openapi_specs/openapi3.yml` | Secret | 1 | 0 | 0 | 1 | 0 |
+| **Total** | | **19** | **1** | **8** | **7** | **3** |
+
+#### Dépendances vulnérables
+
+| Librairie | Version | CVE | Gravité | Version corrigée | Description |
+|---|---|---|---|---|---|
+| PyJWT | 2.6.0 | CVE-2026-102268 | **CRITICAL** | 2.14.0 | Contournement d'authentification par validation incorrecte de clé publique |
+| PyJWT | 2.6.0 | CVE-2026-102267 | HIGH | 2.14.0 | Substitution de clé de vérification via redirections JWKS |
+| PyJWT | 2.6.0 | CVE-2026-102271 | HIGH | 2.14.0 | Contournement d'authentification : clés DER acceptées comme clé HMAC |
+| PyJWT | 2.6.0 | CVE-2026-32597 | HIGH | 2.12.0 | En-tête `crit` inconnu accepté |
+| PyJWT | 2.6.0 | CVE-2026-48526 | HIGH | 2.13.0 | Contournement d'authentification par JWT falsifié |
+| PyJWT | 2.6.0 | GHSA-pxh4-856f-4h89 | HIGH | 2.14.0 | Clé HMAC vide acceptée via JWK |
+| PyJWT | 2.6.0 | CVE-2026-101917 | MEDIUM | 2.14.0 | Déni de service par amplification de requêtes |
+| PyJWT | 2.6.0 | CVE-2026-101918 | MEDIUM | 2.15.0 | Déni de service via JSON très imbriqué |
+| PyJWT | 2.6.0 | CVE-2026-102269 | MEDIUM | 2.14.0 | Contournement de révocation de token |
+| PyJWT | 2.6.0 | CVE-2026-102270 | MEDIUM | 2.14.0 | Déni de service par regex (ReDoS) |
+| PyJWT | 2.6.0 | CVE-2026-102275 | MEDIUM | 2.15.0 | Contournement de vérification via clés OKP |
+| PyJWT | 2.6.0 | CVE-2026-48522 | MEDIUM | 2.13.0 | SSRF via PyJWKClient |
+| PyJWT | 2.6.0 | CVE-2026-48524 | LOW | 2.13.0 | Déni de service via identifiants de clé non vérifiés |
+| Flask | 2.2.2 | CVE-2023-30861 | HIGH | 2.2.5 / 2.3.2 | Fuite possible du cookie de session |
+| Flask | 2.2.2 | CVE-2026-27205 | LOW | 3.1.3 | Fuite d'informations par mise en cache des sessions |
+
+#### Mauvaises configurations du Dockerfile
+
+| ID | Gravité | Problème | Correction |
+|---|---|---|---|
+| DS-0002 | HIGH | Aucun `USER` : le conteneur tourne en root | Ajouter un utilisateur non-root |
+| DS-0025 | HIGH | `apk --update add bash nano g++` sans `--no-cache` (ligne 2) | Utiliser `apk add --no-cache` |
+| DS-0026 | LOW | Pas d'instruction `HEALTHCHECK` | Ajouter un `HEALTHCHECK` |
+
+#### Secrets
+
+| Fichier | Ligne | Gravité | Type | Analyse |
+|---|---|---|---|---|
+| `openapi_specs/openapi3.yml` | 193 | MEDIUM | Token JWT | Exemple de réponse dans la documentation de l'API : probable faux positif, à confirmer |
+
+#### Conclusion
+
+- **PyJWT** est le point le plus critique : 13 failles sur 15, dont plusieurs contournements d'authentification. La mise à jour vers **2.15.0** corrige toutes ses failles.
+- **Flask** doit passer en **3.1.3**.
+- Le **Dockerfile** devra être durci en phase 3 : utilisateur non-root, `--no-cache`, `HEALTHCHECK`.
+- Limite : Trivy ne détecte pas les failles de logique du code (injections, contrôles d'accès). Elles seront couvertes par l'analyse SAST en phase 4.
+
