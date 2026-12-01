@@ -1,0 +1,11 @@
+title = "safeops gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignorer les fichiers d'exemple et de documentation"
+paths = [
+    '''\.example$''',
+    '''\.env\.example$''',
+]
