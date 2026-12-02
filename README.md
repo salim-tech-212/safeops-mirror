@@ -133,3 +133,29 @@ Exclut du suivi Git les fichiers typiquement sensibles :
 Configuré dans `.pre-commit-config.yaml` (Gitleaks v8.30.0).  
 Installation locale : `pre-commit install`  
 Le hook scanne les fichiers staged avant chaque commit et bloque si un secret est détecté.
+
+### pre-commit 
+- faire la commande `pre-commit install`
+
+voici un exemple de ce que pre-commit vérifie :
+```
+pre-commit run --all-files
+	[INFO] Initializing environment for https://github.com/pre-commit/pre-commit-hooks.
+	[INFO] Installing environment for https://github.com/pre-commit/pre-commit-hooks.
+	[INFO] Once installed this environment will be reused.
+	[INFO] This may take a few minutes...
+	don't commit to branch...................................................Passed
+	check yaml...............................................................Passed
+	check json...........................................(no files to check)Skipped
+	detect private key.......................................................Passed
+	Detect hardcoded secrets.................................................Passed
+```
+
+- A chaque commit il y'aura cette vérification, si l'un d'eux en rouge.
+exemple : un fichier avec une clé privée (fausse) quand on veut essayer de commit :
+```
+git add fake_key.txt
+git commit -m "test: private key"
+	[ERROR] Your pre-commit configuration is unstaged.
+	`git add .pre-commit-config.yaml` to fix this.
+```
