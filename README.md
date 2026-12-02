@@ -153,9 +153,37 @@ pre-commit run --all-files
 
 - A chaque commit il y'aura cette vérification, si l'un d'eux en rouge.
 exemple : un fichier avec une clé privée (fausse) quand on veut essayer de commit :
-```
-git add fake_key.txt
-git commit -m "test: private key"
-	[ERROR] Your pre-commit configuration is unstaged.
-	`git add .pre-commit-config.yaml` to fix this.
+``` bash
+git add fake_key.py
+gc "test: fake key"
+	don't commit to branch...................................................Passed
+	check yaml...........................................(no files to check)Skipped
+	check json...........................................(no files to check)Skipped
+	detect private key.......................................................Failed
+	- hook id: detect-private-key
+	- exit code: 1
+
+	Private key found: fake_key.txt
+
+	Detect hardcoded secrets.................................................Failed
+	- hookid: gitleaks
+	- exit code: 1
+
+	○
+	    │╲
+	    │ ○
+	    ○ ░
+	    ░    gitleaks
+
+	Finding:     REDACTED
+	Secret:      REDACTED
+	RuleID:      private-key
+	Entropy:     4.980773
+	File:        fake_key.txt
+	Line:        1
+	Fingerprint: fake_key.txt:private-key:1
+
+	5:34PM INF 0 commits scanned.
+	5:34PM INF scanned ~126 bytes (126 bytes) in 33ms
+	5:34PM WRN leaks found: 1
 ```
