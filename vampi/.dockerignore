@@ -1,3 +1,38 @@
+# Git
+.git
+.gitignore
+
+# Secrets et variables d'environnement
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Environnements virtuels
+.venv/
+venv/
+env/
+
+# Tests et caches
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Logs
+*.log
+
+# Bases de données locales
+*.sqlite
+*.sqlite3
+*.db
+
+# Fichiers inutiles dans l'image
 Dockerfile
 .dockerignore
 README.md
