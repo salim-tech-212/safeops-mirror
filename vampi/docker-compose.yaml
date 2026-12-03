@@ -1,18 +1,37 @@
 services:
- vampi-secure:
-  build: ./
-  container_name: vampi-secure
-  ports:
-   - 5001:5000
-  environment:
-   - vulnerable=0
-   - tokentimetolive=3600
+  vampi-secure:
+    build: .
+    container_name: vampi-secure
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      vulnerable: "0"
+      tokentimetolive: "3600"
+    networks:
+      - backend
 
- vampi-vulnerable:
-  build: ./
-  container_name: vampi-vulnerable
-  ports:
-   - 5002:5000
-  environment:
-   - vulnerable=1
-   - tokentimetolive=3600
+  vampi-vulnerable:
+    build: .
+    container_name: vampi-vulnerable
+    environment:
+      SECRET_KEY: ${SECRET_KEY}
+      vulnerable: "1"
+      tokentimetolive: "3600"
+    networks:
+      - backend
+
+  nginx:
+    image: nginx:alpine
+    container_name: vampi-proxy
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - vampi-secure
+      - vampi-vulnerable
+    networks:
+      - backend
+
+networks:
+  backend:
+    driver: bridge
