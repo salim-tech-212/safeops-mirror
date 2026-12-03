@@ -135,3 +135,55 @@ On ne baisse pas le seuil pour tout le monde. On ignore seulement cette faille d
 
 **Quand une faille est-elle acceptable ?**
 Quand il n'existe pas encore de correctif, qu'elle n'est pas exploitable chez nous (fonction pas utilisée ou pas exposée) ou que son score est faible, et que la décision est écrite avec une date de revue.
+
+## 9. Sécurité Docker
+
+### 9.1 Objectif
+
+Réduire la surface d'attaque des conteneurs VAmPI, limiter les privilèges accordés à l'application et protéger les informations sensibles.
+
+### 9.2 Protections mises en place
+
+| Protection | Méthode | Objectif |
+|---|---|---|
+| Construction multi-stage | Deux étapes dans `vampi/Dockerfile` (`builder` et `runtime`) | Séparer l'installation des dépendances de l'image finale. |
+| Utilisateur non-root | Utilisateur `app`, UID 10001 | Éviter l'exécution de l'application avec les privilèges administrateur. |
+| Permissions limitées | Application appartenant à `root`, dossier `database` accessible en écriture par `app` | Limiter les modifications possibles dans le conteneur. |
+| Debug désactivé | `FLASK_DEBUG=0` | Éviter l'exposition des informations de débogage. |
+| Vérification de santé | Instruction `HEALTHCHECK` | Vérifier périodiquement la disponibilité de l'API. |
+| Protection des secrets | Variable `SECRET_KEY` injectée depuis l'environnement | Éviter d'inscrire directement la clé secrète dans le fichier Compose. |
+| Exclusion des fichiers sensibles | `.dockerignore` et `.gitignore` | Exclure les fichiers `.env`, clés et fichiers inutiles. |
+| Réseau Docker | Réseau `backend` de type `bridge` | Permettre la communication entre les services sans publier directement les ports des applications. |
+| Reverse proxy | Nginx publie le port `8080` et redirige vers les applications | Centraliser l'accès aux deux instances VAmPI. |
+| Montage en lecture seule | Configuration Nginx montée avec `:ro` | Empêcher sa modification depuis le conteneur. |
+
+### 9.3 Outils utilisés
+
+- **Docker** : construction et exécution des conteneurs.
+- **Docker Compose** : orchestration des services et configuration du réseau.
+- **Nginx** : reverse proxy entre les utilisateurs et les applications.
+- **Trivy** : analyse des images et de leurs vulnérabilités, secrets et mauvaises configurations.
+
+### 9.4 Vérifications effectuées
+
+- Construction des images Docker réussie.
+- Configuration Compose validée avec `docker compose config --quiet`.
+- Démarrage des trois conteneurs vérifié avec `docker compose ps`.
+- Accès aux deux instances vérifié via Nginx :
+  - `/secure/` : instance avec `vulnerable=0`.
+  - `/vulnerable/` : instance avec `vulnerable=1`.
+- Vérification de l'absence d'accès direct aux ports applicatifs depuis l'hôte.
+- Exclusion des fichiers `.env` vérifiée dans `.dockerignore` et `.gitignore`.
+
+### 9.5 Limites
+
+Ces protections réduisent certains risques, mais ne garantissent pas une sécurité complète :
+
+- L'utilisateur non-root reste exposé aux vulnérabilités présentes dans l'application ou ses dépendances.
+- L'image `python:3.12-slim` et l'image `nginx:alpine` peuvent contenir des vulnérabilités nécessitant des mises à jour.
+- Le réseau Docker `bridge` permet la communication entre les services qui y sont connectés ; il ne constitue pas une isolation complète.
+- La variable `SECRET_KEY` reste accessible aux processus autorisés dans le conteneur.
+- Le reverse proxy Nginx ne remplace pas un pare-feu applicatif ni une configuration HTTPS.
+- Le service vulnérable reste volontairement présent pour les exercices de sécurité.
+
+**Conclusion :** les protections Docker appliquent le principe du moindre privilège, limitent l'exposition des services et réduisent les risques liés à la construction et à l'exécution des conteneurs. Elles doivent être complétées par des mises à jour régulières et des analyses de sécurité.
