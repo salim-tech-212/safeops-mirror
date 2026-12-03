@@ -1,0 +1,137 @@
+
+Report Summary
+
+┌──────────────────┬──────┬─────────────────┬─────────┐
+│      Target      │ Type │ Vulnerabilities │ Secrets │
+├──────────────────┼──────┼─────────────────┼─────────┤
+│ requirements.txt │ pip  │       31        │    -    │
+└──────────────────┴──────┴─────────────────┴─────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+requirements.txt (pip)
+======================
+Total: 31 (MEDIUM: 14, HIGH: 13, CRITICAL: 4)
+
+┌─────────────────────┬─────────────────┬──────────┬────────┬───────────────────┬────────────────────────┬──────────────────────────────────────────────────────────────┐
+│       Library       │  Vulnerability  │ Severity │ Status │ Installed Version │     Fixed Version      │                            Title                             │
+├─────────────────────┼─────────────────┼──────────┼────────┼───────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ Django              │ CVE-2019-14234  │ CRITICAL │ fixed  │ 1.11.7            │ 1.11.23, 2.1.11, 2.2.4 │ Django: SQL injection possibility in key and index lookups   │
+│                     │                 │          │        │                   │                        │ for JSONField/HStoreField                                    │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-14234                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-19844  │          │        │                   │ 1.11.27, 2.2.9, 3.0.1  │ Django: crafted email address allows account takeover        │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-19844                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2020-7471   │          │        │                   │ 1.11.28, 2.2.10, 3.0.3 │ django: potential SQL injection via StringAgg(delimiter)     │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2020-7471                    │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2025-64459  │          │        │                   │ 5.2.8, 5.1.14, 4.2.26  │ django: Django SQL injection                                 │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2025-64459                   │
+│                     ├─────────────────┼──────────┤        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-14232  │ HIGH     │        │                   │ 1.11.23, 2.1.11, 2.2.4 │ Django: backtracking in a regular expression in              │
+│                     │                 │          │        │                   │                        │ django.utils.text.Truncator leads to DoS                     │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-14232                   │
+│                     ├─────────────────┤          │        │                   │                        ├──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-14233  │          │        │                   │                        │ Django: the behavior of the underlying HTMLParser leading to │
+│                     │                 │          │        │                   │                        │ DoS                                                          │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-14233                   │
+│                     ├─────────────────┤          │        │                   │                        ├──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-14235  │          │        │                   │                        │ Django: Potential memory exhaustion in                       │
+│                     │                 │          │        │                   │                        │ django.utils.encoding.uri_to_iri()                           │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-14235                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-3498   │          │        │                   │ 1.11.18, 2.0.10, 2.1.5 │ python-django: Content spoofing via URL path in default 404  │
+│                     │                 │          │        │                   │                        │ page                                                         │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-3498                    │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-6975   │          │        │                   │ 1.11.19, 2.0.11, 2.1.6 │ python-django: memory exhaustion in                          │
+│                     │                 │          │        │                   │                        │ django.utils.numberformat.format()                           │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-6975                    │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2020-9402   │          │        │                   │ 1.11.29, 2.2.11, 3.0.4 │ django: potential SQL injection via "tolerance" parameter in │
+│                     │                 │          │        │                   │                        │ GIS functions and aggregates...                              │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2020-9402                    │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2022-36359  │          │        │                   │ 3.2.15, 4.0.7          │ An issue was discovered in the HTTP FileResponse class in    │
+│                     │                 │          │        │                   │                        │ Django 3.2...                                                │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2022-36359                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2025-57833  │          │        │                   │ 4.2.24, 5.1.12, 5.2.6  │ django: Django SQL injection in FilteredRelation column      │
+│                     │                 │          │        │                   │                        │ aliases                                                      │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2025-57833                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2025-64458  │          │        │                   │ 5.2.8, 5.1.14, 4.2.26  │ Django: Denial-of-service vulnerability in Django on Windows │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2025-64458                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-15307  │          │        │                   │ 5.2.17, 6.0.8          │ django: Django: Remote code execution via GeoDjango spatial  │
+│                     │                 │          │        │                   │                        │ lookups                                                      │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-15307                   │
+│                     ├─────────────────┼──────────┤        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2018-14574  │ MEDIUM   │        │                   │ 2.0.8, 1.11.15         │ django: Open redirect possibility in CommonMiddleware        │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2018-14574                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2018-7536   │          │        │                   │ 2.0.3, 1.11.11, 1.8.19 │ django: Catastrophic backtracking in regular expressions via │
+│                     │                 │          │        │                   │                        │ 'urlize' and 'urlizetrunc'                                   │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2018-7536                    │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-12308  │          │        │                   │ 1.11.21, 2.1.9, 2.2.2  │ django: missing URL validation by AdminURLFieldWidget leads  │
+│                     │                 │          │        │                   │                        │ to generation of clickable unsafe...                         │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-12308                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2019-12781  │          │        │                   │ 2.1.10, 2.2.3, 1.11.22 │ Django: Incorrect HTTP detection with reverse-proxy          │
+│                     │                 │          │        │                   │                        │ connecting via HTTPS                                         │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2019-12781                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2021-33203  │          │        │                   │ 2.2.24, 3.1.12, 3.2.4  │ django: Potential directory traversal via ``admindocs``      │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2021-33203                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2024-45231  │          │        │                   │ 5.1.1, 5.0.9, 4.2.16   │ python-django: Potential user email enumeration via response │
+│                     │                 │          │        │                   │                        │ status on password reset                                     │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2024-45231                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2025-48432  │          │        │                   │ 5.2.2, 5.1.10, 4.2.22  │ django: Django Path Injection Vulnerability                  │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2025-48432                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-15830  │          │        │                   │ 5.2.17, 6.0.8, 6.1.1   │ django: Django: Denial of Service via parsing deeply nested  │
+│                     │                 │          │        │                   │                        │ geometry collections                                         │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-15830                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-53877  │          │        │                   │ 5.2.16, 6.0.7          │ django: Django: Information disclosure via heap buffer       │
+│                     │                 │          │        │                   │                        │ over-read in GDALRaster                                      │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-53877                   │
+│                     ├─────────────────┤          │        │                   │                        ├──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-53878  │          │        │                   │                        │ django: Django: HTTP header injection via                    │
+│                     │                 │          │        │                   │                        │ DomainNameValidator accepting newlines                       │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-53878                   │
+├─────────────────────┼─────────────────┼──────────┤        ├───────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ djangorestframework │ CVE-2026-114136 │ HIGH     │        │ 3.7.3             │ 3.18.2                 │ djangorestframework: djangorestframework: Denial of Service  │
+│                     │                 │          │        │                   │                        │ via improper charset handling in JSON parser...              │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-114136                  │
+│                     ├─────────────────┤          │        │                   │                        ├──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-114138 │          │        │                   │                        │ djangorestframework: djangorestframework: Denial of Service  │
+│                     │                 │          │        │                   │                        │ via unbounded Accept header parsing                          │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-114138                  │
+│                     ├─────────────────┼──────────┤        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2020-25626  │ MEDIUM   │        │                   │ 3.11.2                 │ django-rest-framework: XSS Vulnerability in API viewer       │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2020-25626                   │
+│                     ├─────────────────┤          │        │                   ├────────────────────────┼──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-73228  │          │        │                   │ 3.17.2                 │ djangorestframework: Django REST framework: Denial of        │
+│                     │                 │          │        │                   │                        │ Service via oversized request bodies                         │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-73228                   │
+│                     ├─────────────────┤          │        │                   │                        ├──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-73229  │          │        │                   │                        │ djangorestframework: Django REST framework: Information      │
+│                     │                 │          │        │                   │                        │ disclosure via improper permission checks in                 │
+│                     │                 │          │        │                   │                        │ AdminRenderer...                                             │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-73229                   │
+├─────────────────────┼─────────────────┼──────────┤        ├───────────────────┼────────────────────────┼──────────────────────────────────────────────────────────────┤
+│ oauthlib            │ CVE-2026-118669 │ HIGH     │        │ 2.0.6             │ 4.0.0                  │ oauthlib: oauthlib: privilege escalation via client identity │
+│                     │                 │          │        │                   │                        │ confusion in token grant handlers...                         │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-118669                  │
+│                     ├─────────────────┼──────────┤        │                   │                        ├──────────────────────────────────────────────────────────────┤
+│                     │ CVE-2026-49264  │ MEDIUM   │        │                   │                        │ oauthlib: oauthlib: Unsafe JSONP callback injection in       │
+│                     │                 │          │        │                   │                        │ RevocationEndpoint allows arbitrary JavaScript response...   │
+│                     │                 │          │        │                   │                        │ https://avd.aquasec.com/nvd/cve-2026-49264                   │
+└─────────────────────┴─────────────────┴──────────┴────────┴───────────────────┴────────────────────────┴──────────────────────────────────────────────────────────────┘
