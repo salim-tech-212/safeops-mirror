@@ -1,16 +1,47 @@
-FROM python:3.11-alpine as builder
-RUN apk --update add bash nano g++
-COPY ./requirements.txt /vampi/requirements.txt
-WORKDIR /vampi
-RUN pip install -r requirements.txt
+# Stage 1 : installation des dépendances
+FROM python:3.12-slim AS builder
 
-# Build a fresh container, copying across files & compiled parts
-FROM python:3.11-alpine
-COPY . /vampi
-WORKDIR /vampi
-COPY --from=builder /usr/local/lib /usr/local/lib
-COPY --from=builder /usr/local/bin /usr/local/bin
-ENV vulnerable=1
-ENV tokentimetolive=60
+WORKDIR /build
+
+COPY requirements.txt .
+
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+
+# Stage 2 : image finale
+FROM python:3.12-slim AS runtime
+
+# Variables Python et sécurité
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    FLASK_DEBUG=0 \
+    vulnerable=1 \
+    tokentimetolive=60
+
+WORKDIR /app
+
+# Création d'un utilisateur non-root
+RUN groupadd --system --gid 10001 app \
+    && useradd --system --uid 10001 --gid app app \
+    && mkdir -p /app/database \
+    && chown app:app /app/database
+
+# Récupération des dépendances installées dans le builder
+COPY --from=builder /install /usr/local
+
+# Copie des fichiers de l'application
+COPY . .
+
+# Permissions : application en lecture, base SQLite accessible en écriture
+RUN chown -R root:root /app \
+    && chown app:app /app/database
+
+USER app
+
+EXPOSE 5000
+
+# Vérification de disponibilité de l'API
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/', timeout=3)"]
 
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "wsgi:application"]

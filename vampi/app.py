@@ -14,4 +14,4 @@ alive = int(os.getenv('tokentimetolive', 60))
 
 # debug is off unless FLASK_DEBUG=1 (dev only)
 if __name__ == '__main__':
-    vuln_app.run(host='0.0.0.0', port=5000, debug=os.getenv('FLASK_DEBUG', '0') == '1')
+    vuln_app.run(host='0.0.0.0', port=5000, debug=os.getenv('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes'))
