@@ -1,0 +1,61 @@
+                   
+                   
+┌─────────────────┐
+│ 8 Code Findings │
+└─────────────────┘
+                                                                         
+  [36m[22m[24m  /home/epitech/VAmPI/.github/workflows/docker-image.yml[0m
+    ❯❱ yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          GitHub Actions step uses a mutable tag or branch reference. Tags and branch names can be silently   
+          repointed by the action owner, enabling supply-chain attacks — as seen in the trivy-action and kics-
+          github-action compromises. Pin the reference to a full 40-character commit SHA instead, e.g. `uses: 
+          actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608`.                                         
+          Details: https://sg.run/2LgAL                                                                       
+                                                                                                              
+           16┆ uses: docker/setup-qemu-action@v2
+            ⋮┆----------------------------------------
+           19┆ uses: docker/setup-buildx-action@v2
+            ⋮┆----------------------------------------
+           22┆ uses: docker/login-action@v2
+            ⋮┆----------------------------------------
+           28┆ uses: docker/build-push-action@v3
+                                                 
+  [36m[22m[24m  /home/epitech/VAmPI/Dockerfile[0m
+   ❯❯❱ dockerfile.security.missing-user-entrypoint.missing-user-entrypoint
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/k281                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root ENTRYPOINT ["python"]
+           16┆ ENTRYPOINT ["python"]
+   
+   ❯❯❱ dockerfile.security.missing-user.missing-user
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          By not specifying a USER, a program in the container may run as 'root'. This is a security hazard.
+          If an attacker can control a process running as root, they may have control over the container.   
+          Ensure that the last USER in a Dockerfile is a USER other than 'root'.                            
+          Details: https://sg.run/Gbvn                                                                      
+                                                                                                            
+           ▶▶┆ Autofix ▶ USER non-root CMD ["app.py"]
+           17┆ CMD ["app.py"]
+                                                
+  [36m[22m[24m  /home/epitech/VAmPI/config.py[0m
+   ❯❯❱ python.flask.security.audit.hardcoded-config.avoid_hardcoded_config_SECRET_KEY
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          Hardcoded variable `SECRET_KEY` detected. Use environment variables or config files instead
+          Details: https://sg.run/Ekde                                                               
+                                                                                                     
+           13┆ vuln_app.app.config['SECRET_KEY'] = 'random'
+                                                                 
+  [36m[22m[24m  /home/epitech/VAmPI/openapi_specs/openapi3.yml[0m
+   ❯❯❱ generic.secrets.security.detected-jwt-token.detected-jwt-token
+          [31m[1m[24m❰❰ Blocking ❱❱[0m
+          JWT token detected          
+          Details: https://sg.run/05N5
+                                      
+          193┆ example: '<jwt-token-redacted>
+   <jwt-token-redacted>                    
+

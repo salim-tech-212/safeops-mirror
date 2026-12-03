@@ -70,3 +70,68 @@ Il est donc recommandé de compléter ces contrôles par des analyses automatis�
 Les cinq hooks configurés permettent de renforcer la sécurité du workflow Git en empêchant les commits directs sur "main", en contrôlant la syntaxe des fichiers YAML et JSON et en détectant certaines informations sensibles.
 
 Ils représentent une première couche de sécurité avant l'intégration de contrôles complémentaires dans la pipeline DevSecOps.
+
+## 6. Analyse des dépendances – Trivy (SCA)
+
+- But : trouver les failles connues (CVE) dans les bibliothèques utilisées par l'application.
+- Méthode : SCA (analyse de composants). Trivy lit `requirements.txt` et compare les versions à une base de failles.
+- Outil : Trivy v0.76.2 (`trivy fs`).
+- Limites : ne lit pas le code de l'application. DVWA donne 0 faille avec Trivy alors qu'elle est très vulnérable : ses failles sont dans son code PHP.
+
+### 6.1 Résultats
+
+| Application | Critical | High | Medium |
+|---|---|---|---|
+| VAmPI | 1 | 6 | 6 |
+| Tiredful-API | 4 | 13 | 14 |
+| DVWA | 0 | 0 | 0 |
+
+### 6.2 VAmPI : failles avec un CVSS supérieur à 5
+
+11 failles : 10 dans PyJWT 2.6.0, 1 dans Flask 2.2.2.
+Passer PyJWT en 2.15.0 et Flask en 2.2.5 corrige les 11.
+
+| CVE | Paquet | Corrigé en | CVSS | Vecteur | Risque |
+|---|---|---|---|---|---|
+| CVE-2026-102268 | PyJWT 2.6.0 | 2.14.0 | 9.1 | AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N | On peut fabriquer un faux token et se connecter comme un autre utilisateur. |
+| CVE-2026-102267 | PyJWT 2.6.0 | 2.14.0 | 9.1 | AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N | La clé qui vérifie les tokens peut être remplacée, les faux tokens passent. |
+| CVE-2026-102275 | PyJWT 2.6.0 | 2.15.0 | 8.2 | AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:H/A:N | Des données peuvent être modifiées sans compte. |
+| CVE-2026-32597 | PyJWT 2.6.0 | 2.12.0 | 7.5 | AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:H/A:N | Des tokens qui devraient être refusés sont acceptés. |
+| CVE-2026-101917 | PyJWT 2.6.0 | 2.14.0 | 7.5 | AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H | Un token piégé peut faire planter l'API. |
+| CVE-2026-101918 | PyJWT 2.6.0 | 2.15.0 | 7.5 | AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H | Pareil : l'API peut être rendue indisponible. |
+| CVE-2023-30861 | Flask 2.2.2 | 2.2.5 | 7.5 | AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N | Un utilisateur peut récupérer la session d'un autre via le cache. |
+| CVE-2026-102271 | PyJWT 2.6.0 | 2.14.0 | 7.4 | AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N | La clé publique peut servir à signer des tokens. |
+| CVE-2026-48526 | PyJWT 2.6.0 | 2.13.0 | 7.4 | AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N | Plus dur à exploiter, mais les données peuvent être lues et modifiées. |
+| GHSA-pxh4-856f-4h89 | PyJWT 2.6.0 | 2.14.0 | 7.4 | AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:N | Même type de risque. |
+| CVE-2026-102269 | PyJWT 2.6.0 | 2.14.0 | 5.4 | AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:L/A:N | Un utilisateur connecté peut lire ou modifier un peu de données. |
+
+Ces failles sont graves pour VAmPI car toute la connexion repose sur les JWT.
+
+### 6.3 SARIF
+
+Le SARIF est un format JSON standard pour partager les résultats des outils de sécurité. Notre fichier : `trivy-report.sarif`.
+Intérêt en CI : tous les outils (Trivy, Semgrep, Gitleaks) peuvent écrire ce format, donc GitHub affiche tous les résultats au même endroit (onglet Security), directement sur les lignes de code.
+
+## 7. Analyse du code – Semgrep (SAST)
+
+- But : trouver les erreurs de sécurité dans le code de l'application.
+- Méthode : SAST (analyse statique). Semgrep lit le code sans le lancer et applique des règles.
+- Outil : Semgrep 1.188.0 (`semgrep scan --config auto`).
+- Limites : peut donner des faux positifs, et ne voit pas les failles des bibliothèques.
+- Résultats : 85 problèmes dans DVWA (exécution de commandes, injections SQL), 8 dans VAmPI, dont `SECRET_KEY = 'random'` que Gitleaks avait raté, et un Dockerfile sans `USER` (le conteneur tourne en root).
+
+Trivy et Semgrep se complètent : aucun des deux ne suffit seul.
+
+## 8. Stratégie de seuils
+
+**Quels niveaux doivent bloquer le pipeline ?**
+CRITICAL et HIGH. Elles sont souvent exploitables à distance et mènent à des vols de données ou de comptes. MEDIUM et LOW sont signalées sans bloquer, sinon le pipeline échouerait tout le temps et l'équipe finirait par le contourner.
+
+**Différence entre un gate bloquant et un gate informatif ?**
+Un gate bloquant arrête le pipeline : le code ne peut pas être mergé ou déployé. Un gate informatif affiche les résultats et laisse continuer.
+
+**Une faille n'est pas exploitable dans notre contexte : que faire ?**
+On ne baisse pas le seuil pour tout le monde. On ignore seulement cette faille dans `.trivyignore`, avec un commentaire qui explique pourquoi et une date pour la revérifier.
+
+**Quand une faille est-elle acceptable ?**
+Quand il n'existe pas encore de correctif, qu'elle n'est pas exploitable chez nous (fonction pas utilisée ou pas exposée) ou que son score est faible, et que la décision est écrite avec une date de revue.
