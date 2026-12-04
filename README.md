@@ -187,10 +187,12 @@ gc "test: fake key"
 	5:34PM INF scanned ~126 bytes (126 bytes) in 33ms
 	5:34PM WRN leaks found: 1
 ```
+
 ## Docker 
 
 ### mettre à jour le .env et la clé secrète 
 ```bash
+cd vampi/
 cp .env.example .env
 python3 -c "import secrets; print('SECRET_KEY=' + secrets.token_hex(32))" > .env
 ```
@@ -198,7 +200,6 @@ python3 -c "import secrets; print('SECRET_KEY=' + secrets.token_hex(32))" > .env
 ### lancer docker 
 ```bash
 docker compose up -d --build
-docker compose ps
 ```
 
 ### visualisation de docker
@@ -209,3 +210,7 @@ vampi-proxy        nginx:alpine             "/docker-entrypoint.…"   nginx    
 vampi-secure       vampi-vampi-secure       "gunicorn --bind 0.0…"   vampi-secure       9 seconds ago    Up 9 seconds (healthy)   5000/tcp
 vampi-vulnerable   vampi-vampi-vulnerable   "gunicorn --bind 0.0…"   vampi-vulnerable   9 seconds ago    Up 8 seconds (healthy)   5000/tcp
 ```
+
+### url des pages de VAmPI
+- pour la page vampi-secure : http://localhost:8080/secure/
+- pour la page vampi-vulnerable : http://localhost:8080/vulnerable/
