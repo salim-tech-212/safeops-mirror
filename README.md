@@ -188,6 +188,25 @@ gc "test: fake key"
 	5:34PM WRN leaks found: 1
 ```
 
+- pre-commit pour docker avec Hadolint :
+```bash
+pre-commit run hadolint-docker --all-files
+	[INFO] Initializing environment for https://github.com/hadolint/hadolint.
+	Lint Dockerfiles.........................................................Failed
+	- hook id: hadolint-docker
+	- exit code: 1
+
+	Unable to find image 'ghcr.io/hadolint/hadolint:latest' locally
+	latest: Pulling from hadolint/hadolint
+	83cf56c1bf8f: Pull complete 
+	3c27a54fbbc3: Download complete 
+	Digest: sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+	Status: Downloaded newer image for ghcr.io/hadolint/hadolint:latest
+	docker/Dockerfile.brouillon:12 DL3064 warning: Potentially sensitive data should not be used in the `ARG` or `ENV` commands
+	vampi/Dockerfile:15 DL3064 warning: Potentially sensitive data should not be used in the `ARG` or `ENV` commands
+	vampi/Dockerfile:39 DL3066 info: Non-numeric user-id may not be resolvable by host system
+```
+
 ## Docker 
 
 ### mettre à jour le .env et la clé secrète 
