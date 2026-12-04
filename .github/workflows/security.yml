@@ -8,8 +8,6 @@ on:
 
 permissions:
   contents: read
-  security-events: write
-  actions: read
 
 jobs:
 
@@ -23,7 +21,7 @@ jobs:
           fetch-depth: 0
 
       - name: Run Gitleaks
-        run: gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
+        run: /usr/bin/gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
 
   sast:
     name: SAST – Semgrep
@@ -32,14 +30,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Run Semgrep
-        run: semgrep scan --config p/python --config p/secrets --sarif --output semgrep.sarif vampi/
+      - name: Install Semgrep
+        run: pip install semgrep --quiet
 
-      - name: Upload SARIF to GitHub Security
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934
-        if: always()
-        with:
-          sarif_file: semgrep.sarif
+      - name: Run Semgrep
+        run: semgrep scan --config p/python --config p/secrets --error vampi/
 
   sca:
     name: SCA – Trivy
@@ -48,18 +43,8 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Run Trivy
-        uses: aquasecurity/trivy-action@475ab18123c21804f6ef7a5d0f5c80d7f136cc78
-        with:
-          scan-type: fs
-          scan-ref: vampi/
-          severity: CRITICAL,HIGH
-          exit-code: '1'
-          format: sarif
-          output: trivy.sarif
+      - name: Install Trivy
+        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
 
-      - name: Upload SARIF to GitHub Security
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934
-        if: always()
-        with:
-          sarif_file: trivy.sarif
+      - name: Run Trivy
+        run: trivy fs --severity CRITICAL,HIGH --exit-code 1 vampi/
