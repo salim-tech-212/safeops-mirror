@@ -8,8 +8,9 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-ENV vulnerable=1
-ENV tokentimetolive=60
+# hadolint ignore=DL3064
+ENV vulnerable=1 \
+    tokentimetolive=60
 
 EXPOSE 5000
 

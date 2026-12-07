@@ -11,9 +11,22 @@ permissions:
 
 jobs:
 
+  docker-build:
+    name: Build CI image (local)
+    runs-on: self-hosted
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Build CI image locally
+        run: docker build -t safeops-ci:latest -f docker/Dockerfile.ci .
+
   secrets:
     name: Scan secrets – Gitleaks
     runs-on: self-hosted
+    needs: docker-build
+    container:
+      image: safeops-ci:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -21,17 +34,17 @@ jobs:
           fetch-depth: 0
 
       - name: Run Gitleaks
-        run: /usr/bin/gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
+        run: gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
 
   sast:
     name: SAST – Semgrep
     runs-on: self-hosted
+    needs: docker-build
+    container:
+      image: safeops-ci:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-
-      - name: Install Semgrep
-        run: pip install semgrep --quiet
 
       - name: Run Semgrep
         run: semgrep scan --config p/python --config p/secrets --error vampi/
@@ -39,12 +52,12 @@ jobs:
   sca:
     name: SCA – Trivy
     runs-on: self-hosted
+    needs: docker-build
+    container:
+      image: safeops-ci:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-
-      - name: Install Trivy
-        run: curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
 
       - name: Run Trivy
         run: trivy fs --severity CRITICAL,HIGH --exit-code 1 vampi/

@@ -12,6 +12,9 @@ RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
 FROM python:3.12-slim AS runtime
 
 # Variables Python et sécurité
+# NB: `vulnerable` et `tokentimetolive` sont des flags de configuration VAmPI,
+# pas des secrets — d'où l'ignore DL3064.
+# hadolint ignore=DL3064
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FLASK_DEBUG=0 \
@@ -36,7 +39,7 @@ COPY . .
 RUN chown -R root:root /app \
     && chown app:app /app/database
 
-USER app
+USER 10001:10001
 
 EXPOSE 5000
 
