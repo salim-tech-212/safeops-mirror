@@ -4,7 +4,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # hadolint ignore=DL3008
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl git tar ca-certificates \
+    && apt-get install -y --no-install-recommends curl git tar jq ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Dépendances Python de l'app + Semgrep dans la même couche
