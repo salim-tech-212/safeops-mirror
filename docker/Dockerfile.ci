@@ -1,0 +1,26 @@
+FROM python:3.12-slim
+
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl git tar ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Dépendances Python de l'app + Semgrep dans la même couche
+COPY vampi/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt \
+ && pip install --no-cache-dir semgrep==1.188.0
+
+RUN curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_linux_x64.tar.gz \
+      | tar -xz -C /usr/local/bin gitleaks \
+    && chmod +x /usr/local/bin/gitleaks
+
+RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh \
+      | sh -s -- -b /usr/local/bin v0.77.0
+
+# Vérifier que tout est bien installé (échoue le build sinon)
+RUN gitleaks version && semgrep --version && trivy --version
+
+WORKDIR /workspace
+CMD ["bash"]
