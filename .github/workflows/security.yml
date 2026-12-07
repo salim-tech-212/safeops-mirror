@@ -113,10 +113,66 @@ jobs:
       - name: Pull CI image
         run: docker pull "${IMAGE}:${{ github.sha }}"
 
-      - name: Run Trivy
+      - name: Trivy – scan + rapport horodaté
+        run: |
+          mkdir -p reports/ci
+          BASENAME="trivy-${GITHUB_SHA::7}-$(date -u +%F)"
+          # 1. Scan → rapport JSON (format machine)
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${IMAGE}:${{ github.sha }}" \
+            trivy fs --format json \
+              --output "reports/ci/${BASENAME}.json" \
+              vampi/
+          # 2. Conversion → rapport texte lisible (sans rescanner)
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            "${IMAGE}:${{ github.sha }}" \
+            trivy convert --format table \
+              --output "reports/ci/${BASENAME}.txt" \
+              "reports/ci/${BASENAME}.json"
+          echo "BASENAME=${BASENAME}" >> "$GITHUB_ENV"
+
+      - name: Résumé CVE par sévérité
+        run: |
+          JSON="reports/ci/${BASENAME}.json"
+          {
+            echo "## Trivy — Résumé des CVE"
+            echo
+            echo "Commit : \`${GITHUB_SHA::7}\` · Scan : \`$(date -u +%F)\`"
+            echo
+            echo "| Sévérité | Nombre |"
+            echo "|---|---:|"
+            for sev in CRITICAL HIGH MEDIUM LOW UNKNOWN; do
+              n=$(docker run --rm \
+                    -v "${{ github.workspace }}:/workspace" \
+                    -w /workspace \
+                    "${IMAGE}:${{ github.sha }}" \
+                    jq "[.Results[].Vulnerabilities[]? | select(.Severity==\"${sev}\")] | length" "$JSON")
+              echo "| ${sev} | ${n} |"
+            done
+            echo
+            echo "📎 Rapport complet : *Artifacts* → \`trivy-reports-${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload des rapports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: trivy-reports-${{ github.sha }}
+          path: reports/ci/trivy-*
+          retention-days: 60
+
+      - name: Gate — échec si CVE HIGH/CRITICAL
+        if: always()
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
             "${IMAGE}:${{ github.sha }}" \
-            trivy fs --severity CRITICAL,HIGH --exit-code 1 vampi/
+            trivy convert --severity HIGH,CRITICAL --exit-code 1 \
+              "reports/ci/${BASENAME}.json"
