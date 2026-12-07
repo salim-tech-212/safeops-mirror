@@ -233,3 +233,36 @@ vampi-vulnerable   vampi-vampi-vulnerable   "gunicorn --bind 0.0…"   vampi-vul
 ### url des pages de VAmPI
 - pour la page vampi-secure : http://localhost:8080/secure/
 - pour la page vampi-vulnerable : http://localhost:8080/vulnerable/
+
+## Pipeline — rapports de scan Trivy
+
+À chaque passage du pipeline, le job **SCA – Trivy** produit un rapport complet
+sur les dépendances Python de VAmPI, plus un petit tableau résumé.
+
+### Voir les chiffres (CVE par sévérité)
+
+Onglet **Actions** → cliquer sur le run → cliquer sur le job **SCA – Trivy**.
+Le bloc **Trivy — Résumé des CVE** s'affiche en haut de la page, avec le
+nombre de CRITICAL, HIGH, MEDIUM, LOW et UNKNOWN.
+
+### Télécharger le rapport complet
+
+Onglet **Actions** → cliquer sur le run → section **Artifacts** en bas de la
+page d'accueil du run → `trivy-reports-<sha>`. L'archive contient deux
+fichiers horodatés :
+
+- `trivy-<sha7>-<YYYY-MM-DD>.json` — format machine
+- `trivy-<sha7>-<YYYY-MM-DD>.txt` — version lisible humain
+
+Les artifacts sont **conservés 60 jours (2 mois)**.
+
+### Relire un rapport en local
+
+```bash
+unzip trivy-reports-*.zip
+jq '.Results[].Vulnerabilities[] | {sev: .Severity, id: .VulnerabilityID, pkg: .PkgName}' trivy-*.json
+```
+
+> Le job reste rouge tant qu'une CVE HIGH ou CRITICAL est présente, mais le
+> rapport et le résumé sont publiés **avant** l'échec — on ne perd jamais les
+> chiffres.

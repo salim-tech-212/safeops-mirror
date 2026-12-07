@@ -24,3 +24,6 @@ __pycache__/
 *.swp
 *.swo
 .env
+
+# Rapports CI (générés par le pipeline, archivés comme artifacts GitHub)
+reports/ci/
