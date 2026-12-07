@@ -119,7 +119,7 @@ jobs:
 
       - name: Upload des rapports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: gitleaks-reports-${{ github.sha }}
           path: reports/ci/gitleaks-*
@@ -134,7 +134,7 @@ jobs:
           fi
 
   sast:
-    name: SAST – Semgrep
+    name: SAST - Semgrep
     runs-on: self-hosted
     needs: docker-build
     steps:
@@ -200,7 +200,7 @@ jobs:
 
       - name: Upload des rapports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: semgrep-reports-${{ github.sha }}
           path: reports/ci/semgrep-*
@@ -215,7 +215,7 @@ jobs:
           fi
 
   sca:
-    name: SCA – Trivy
+    name: SCA - Trivy
     runs-on: self-hosted
     needs: docker-build
     steps:
@@ -291,7 +291,7 @@ jobs:
 
       - name: Upload des rapports
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: trivy-reports-${{ github.sha }}
           path: reports/ci/trivy-*
