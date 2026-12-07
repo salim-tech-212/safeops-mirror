@@ -118,7 +118,7 @@ jobs:
           mkdir -p reports/ci
           echo "BASENAME=trivy-${GITHUB_SHA::7}-$(date -u +%F)" >> "$GITHUB_ENV"
 
-      - name: Trivy – scan + rapport horodaté
+      - name: Trivy - scan + rapport horodaté
         run: |
           # 1. Scan → rapport JSON (format machine)
           docker run --rm \
