@@ -25,8 +25,6 @@ jobs:
     name: Scan secrets – Gitleaks
     runs-on: self-hosted
     needs: docker-build
-    container:
-      image: safeops-ci:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -34,30 +32,41 @@ jobs:
           fetch-depth: 0
 
       - name: Run Gitleaks
-        run: gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            safeops-ci:latest \
+            gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
 
   sast:
     name: SAST – Semgrep
     runs-on: self-hosted
     needs: docker-build
-    container:
-      image: safeops-ci:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
       - name: Run Semgrep
-        run: semgrep scan --config p/python --config p/secrets --error vampi/
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            safeops-ci:latest \
+            semgrep scan --config p/python --config p/secrets --error vampi/
 
   sca:
     name: SCA – Trivy
     runs-on: self-hosted
     needs: docker-build
-    container:
-      image: safeops-ci:latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
       - name: Run Trivy
-        run: trivy fs --severity CRITICAL,HIGH --exit-code 1 vampi/
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            safeops-ci:latest \
+            trivy fs --severity CRITICAL,HIGH --exit-code 1 vampi/
