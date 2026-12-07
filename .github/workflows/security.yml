@@ -113,13 +113,18 @@ jobs:
       - name: Pull CI image
         run: docker pull "${IMAGE}:${{ github.sha }}"
 
-      - name: Trivy – scan + rapport horodaté
+      - name: Préparer le nom de rapport
         run: |
           mkdir -p reports/ci
-          BASENAME="trivy-${GITHUB_SHA::7}-$(date -u +%F)"
+          echo "BASENAME=trivy-${GITHUB_SHA::7}-$(date -u +%F)" >> "$GITHUB_ENV"
+
+      - name: Trivy – scan + rapport horodaté
+        run: |
           # 1. Scan → rapport JSON (format machine)
           docker run --rm \
             --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e TRIVY_CACHE_DIR=/tmp/.cache/trivy \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
             "${IMAGE}:${{ github.sha }}" \
@@ -129,17 +134,23 @@ jobs:
           # 2. Conversion → rapport texte lisible (sans rescanner)
           docker run --rm \
             --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e TRIVY_CACHE_DIR=/tmp/.cache/trivy \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
             "${IMAGE}:${{ github.sha }}" \
             trivy convert --format table \
               --output "reports/ci/${BASENAME}.txt" \
               "reports/ci/${BASENAME}.json"
-          echo "BASENAME=${BASENAME}" >> "$GITHUB_ENV"
 
       - name: Résumé CVE par sévérité
+        if: always()
         run: |
           JSON="reports/ci/${BASENAME}.json"
+          if [ ! -f "$JSON" ]; then
+            echo "⚠️ Rapport Trivy absent — le scan a échoué, voir les logs." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           {
             echo "## Trivy — Résumé des CVE"
             echo
@@ -167,12 +178,19 @@ jobs:
           path: reports/ci/trivy-*
           retention-days: 60
 
-      - name: Gate — échec si CVE HIGH/CRITICAL
+      - name: Gate - échec si CVE HIGH/CRITICAL
         if: always()
         run: |
+          JSON="reports/ci/${BASENAME}.json"
+          if [ ! -f "$JSON" ]; then
+            echo "⚠️ Rapport $JSON absent (scan échoué en amont) — gate ignoré."
+            exit 0
+          fi
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            -e HOME=/tmp \
+            -e TRIVY_CACHE_DIR=/tmp/.cache/trivy \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
             "${IMAGE}:${{ github.sha }}" \
-            trivy convert --severity HIGH,CRITICAL --exit-code 1 \
-              "reports/ci/${BASENAME}.json"
+            trivy convert --severity HIGH,CRITICAL --exit-code 1 "$JSON"
