@@ -266,3 +266,80 @@ jq '.Results[].Vulnerabilities[] | {sev: .Severity, id: .VulnerabilityID, pkg: .
 > Le job reste rouge tant qu'une CVE HIGH ou CRITICAL est présente, mais le
 > rapport et le résumé sont publiés **avant** l'échec — on ne perd jamais les
 > chiffres.
+
+---
+
+## Pipeline — rapports SAST (Semgrep)
+
+À chaque passage du pipeline, le job **SAST – Semgrep** produit un rapport
+JSON horodaté sur le code source de VAmPI, plus un tableau résumé.
+
+### Voir les chiffres (findings par sévérité)
+
+Onglet **Actions** → cliquer sur le run → cliquer sur le job **SAST – Semgrep**.
+Le bloc **Semgrep — Résumé des findings SAST** s'affiche en haut de la page,
+avec le nombre d'`ERROR`, `WARNING` et `INFO`.
+
+> Semgrep utilise ces niveaux : `ERROR` = problème critique (ex. injection SQL),
+> `WARNING` = à corriger, `INFO` = indication à vérifier.
+
+### Télécharger le rapport complet
+
+Onglet **Actions** → cliquer sur le run → section **Artifacts** en bas →
+`semgrep-reports-<sha>`. L'archive contient un fichier JSON horodaté :
+
+- `semgrep-<sha7>-<YYYY-MM-DD>.json` — format machine (liste complète des findings)
+
+Les artifacts sont **conservés 60 jours (2 mois)**.
+
+### Lire le rapport en local
+
+```bash
+unzip semgrep-reports-*.zip
+# Lister tous les findings avec leur sévérité et la règle déclenchée
+jq '.results[] | {sev: .extra.severity, rule: .check_id, file: .path, line: .start.line}' semgrep-*.json
+# Compter par sévérité
+jq '[.results[] | .extra.severity] | group_by(.) | map({sev: .[0], count: length})' semgrep-*.json
+```
+
+> Le job reste rouge si Semgrep détecte des findings, mais le rapport et le
+> résumé sont publiés **avant** l'échec — les chiffres sont toujours disponibles.
+
+---
+
+## Pipeline — rapports Gitleaks (secrets)
+
+À chaque passage du pipeline, le job **Scan secrets – Gitleaks** produit un
+rapport JSON horodaté sur l'ensemble du dépôt, plus un tableau résumé.
+
+### Voir les résultats
+
+Onglet **Actions** → cliquer sur le run → cliquer sur le job
+**Scan secrets – Gitleaks**.
+Le bloc **Gitleaks — Résumé des secrets détectés** s'affiche en haut, avec
+le nombre de secrets par règle (ou ✅ si rien n'est trouvé).
+
+> Gitleaks ne classe pas par CRITICAL/HIGH/LOW : il regroupe par `RuleID`
+> (ex. `aws-access-token`, `private-key`, `generic-api-key`…).
+
+### Télécharger le rapport complet
+
+Onglet **Actions** → cliquer sur le run → section **Artifacts** en bas →
+`gitleaks-reports-<sha>`. L'archive contient :
+
+- `gitleaks-<sha7>-<YYYY-MM-DD>.json` — liste JSON de chaque secret détecté (secrets caviardés)
+
+Les artifacts sont **conservés 60 jours (2 mois)**.
+
+### Lire le rapport en local
+
+```bash
+unzip gitleaks-reports-*.zip
+# Lister les secrets par règle et fichier
+jq '.[] | {rule: .RuleID, file: .File, line: .StartLine}' gitleaks-*.json
+# Compter par règle
+jq 'group_by(.RuleID) | map({rule: .[0].RuleID, count: length})' gitleaks-*.json
+```
+
+> Si le fichier JSON est vide (`[]`) ou absent, c'est qu'aucun secret n'a été
+> trouvé — le job passe au vert.
