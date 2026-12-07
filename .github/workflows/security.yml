@@ -8,18 +8,34 @@ on:
 
 permissions:
   contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/epitechbachelorpromo2027/safeops-ci
 
 jobs:
 
   docker-build:
-    name: Build CI image (local)
+    name: Build & push CI image
     runs-on: self-hosted
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
-      - name: Build CI image locally
-        run: docker build -t safeops-ci:latest -f docker/Dockerfile.ci .
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build CI image
+        run: |
+          docker build \
+            -t "${IMAGE}:${{ github.sha }}" \
+            -t "${IMAGE}:latest" \
+            -f docker/Dockerfile.ci .
+
+      - name: Push CI image
+        run: |
+          docker push "${IMAGE}:${{ github.sha }}"
+          docker push "${IMAGE}:latest"
 
   secrets:
     name: Scan secrets – Gitleaks
@@ -31,12 +47,15 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
       - name: Run Gitleaks
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
-            safeops-ci:latest \
+            "${IMAGE}:${{ github.sha }}" \
             gitleaks detect --source . --config .gitleaks.toml --redact --no-banner
 
   sast:
@@ -47,12 +66,15 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
       - name: Run Semgrep
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
-            safeops-ci:latest \
+            "${IMAGE}:${{ github.sha }}" \
             semgrep scan --config p/python --config p/secrets --error vampi/
 
   sca:
@@ -63,10 +85,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
 
+      - name: Login to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
       - name: Run Trivy
         run: |
           docker run --rm \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
-            safeops-ci:latest \
+            "${IMAGE}:${{ github.sha }}" \
             trivy fs --severity CRITICAL,HIGH --exit-code 1 vampi/
