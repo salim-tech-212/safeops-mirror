@@ -187,3 +187,34 @@ Ces protections réduisent certains risques, mais ne garantissent pas une sécur
 - Le service vulnérable reste volontairement présent pour les exercices de sécurité.
 
 **Conclusion :** les protections Docker appliquent le principe du moindre privilège, limitent l'exposition des services et réduisent les risques liés à la construction et à l'exécution des conteneurs. Elles doivent être complétées par des mises à jour régulières et des analyses de sécurité.
+
+## 10. Configuration des scanners en CI
+
+### Ce qu'on analyse
+On analyse uniquement le dossier `vampi/`. C'est le seul endroit du dépôt qui contient du code Python et des dépendances (`requirements.txt`). Le reste (workflows, documentation, rapports) n'a rien que Semgrep ou Trivy puisse vérifier utilement : l'analyser ne ferait qu'ajouter du bruit.
+
+Les autres risques sont couverts par d'autres outils :
+- les secrets, par Gitleaks, sur tout le dépôt et son historique ;
+- l'image Docker, par le scan d'image de la chaîne de déploiement.
+
+### Semgrep (analyse du code)
+On utilise deux jeux de règles :
+- `p/python` : les erreurs de sécurité classiques en Python (injection SQL, commandes système, désérialisation…) ;
+- `p/flask` : les pièges propres à Flask (mode debug activé, cookies mal configurés…).
+
+On n'utilise pas `p/secrets`, car Gitleaks fait déjà ce travail, et mieux. Avoir deux outils sur le même sujet donnerait des alertes en double.
+
+Le pipeline échoue dès que Semgrep trouve un problème (option `--error`).
+
+### Trivy (analyse des dépendances)
+Trivy cherche les failles connues (CVE) dans les bibliothèques utilisées par VAmPI.
+
+Le pipeline bloque seulement les failles **HIGH** et **CRITICAL** (score CVSS ≥ 7). Ce sont les failles qui peuvent avoir un impact grave, souvent exploitables à distance.
+
+Les failles **MEDIUM** et **LOW** ne bloquent pas, mais elles ne sont pas ignorées : elles apparaissent dans le rapport publié à chaque exécution, et on les traite au cas par cas. Bloquer sur tout rendrait le pipeline rouge en permanence, pour des risques faibles ou impossibles à corriger. L'équipe finirait alors par ne plus regarder les alertes.
+
+### Risque accepté
+- CVE-2026-27205 (Flask, LOW) : elle n'est corrigée que dans Flask 3.x, qui n'est pas compatible avec Connexion 2, utilisé par VAmPI. Le risque est faible, donc on l'accepte. À revoir en cas de migration vers Connexion 3.
+
+### Où sont les réglages
+Tous ces réglages sont dans `.github/workflows/sec_ci.yml`.
