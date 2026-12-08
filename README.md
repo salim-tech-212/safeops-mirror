@@ -239,6 +239,8 @@ vampi-vulnerable   vampi-vampi-vulnerable   "gunicorn --bind 0.0…"   vampi-vul
 À chaque passage du pipeline, le job **SCA – Trivy** produit un rapport complet
 sur les dépendances Python de VAmPI, plus un petit tableau résumé.
 
+**Scanners activés :** `vuln` (CVE dans les dépendances), `secret` (tokens/clés codés en dur), `misconfig` (mauvaises configs Dockerfile et docker-compose).
+
 ### Voir les chiffres (CVE par sévérité)
 
 Onglet **Actions** → cliquer sur le run → cliquer sur le job **SCA – Trivy**.
@@ -273,6 +275,8 @@ jq '.Results[].Vulnerabilities[] | {sev: .Severity, id: .VulnerabilityID, pkg: .
 
 À chaque passage du pipeline, le job **SAST – Semgrep** produit un rapport
 JSON horodaté sur le code source de VAmPI, plus un tableau résumé.
+
+**Règles activées :**| Rule pack | Failles ciblées sur VAmPI ||---|---|| `p/flask` | Routes sans auth (`/_debug`), mass assignment, BOLA, mauvaise config Flask || `p/sql-injection` | Requêtes SQLAlchemy potentiellement non paramétrées || `p/jwt` | Clé secrète faible, algorithme HS256 mal configuré || `p/secrets` | Secrets codés en dur dans le code Python |
 
 ### Voir les chiffres (findings par sévérité)
 
