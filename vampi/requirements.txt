@@ -6,4 +6,4 @@ sqlalchemy==2.0.2
 swagger-ui-bundle
 PyJWT==2.15.0
 markupsafe==2.1.2
-gunicorn==23.0.0
+gunicorn==27.0.1
