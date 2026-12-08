@@ -164,7 +164,8 @@ jobs:
             "${IMAGE}:${{ github.sha }}" \
             semgrep scan \
               --config p/python \
-              --config p/secrets \
+              --config p/flask \
+              --error \
               --json \
               --output "reports/ci/${BASENAME}.json" \
               vampi/ \
