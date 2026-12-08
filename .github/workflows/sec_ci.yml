@@ -248,7 +248,9 @@ jobs:
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace \
             "${IMAGE}:${{ github.sha }}" \
-            trivy fs --format json \
+            trivy fs \
+              --scanners vuln,secret,misconfig \
+              --format json \
               --output "reports/ci/${BASENAME}.json" \
               vampi/
           # 2. Conversion → rapport texte lisible (sans rescanner)
