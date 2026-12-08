@@ -1,0 +1,33 @@
+version: 2
+updates:
+  # Python : dépendances de VAmPI
+  - package-ecosystem: "pip"
+    directory: "/vampi"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    labels: ["dependencies", "python"]
+    ignore:
+      # Connexion 2 n'accepte pas Flask >= 2.3 (voir SECURITY.md)
+      - dependency-name: "flask"
+        versions: [">=2.3"]
+      # Connexion 3 = réécriture de l'app, interdit par le sujet
+      - dependency-name: "connexion*"
+        update-types: ["version-update:semver-major"]
+
+  # Docker : images de base (FROM) de vampi/Dockerfile et docker/Dockerfile.ci
+  - package-ecosystem: "docker"
+    directories: ["/vampi", "/docker"]
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "docker"]
+
+  # Actions GitHub : SHA épinglés dans .github/workflows/
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels: ["dependencies", "ci"]
+    groups:
+      actions:
+        patterns: ["*"]
